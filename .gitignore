@@ -1,0 +1,39 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.plan
+*.tfvars
+*.tfvars.json
+*.auto.tfvars
+*.auto.tfvars.json
+crash.log
+crash.*.log
+
+# Keep .terraform.lock.hcl files in Git
+
+# Environment files and credentials
+.env
+.env.*
+!.env.example
+credentials
+credentials.*
+.aws/
+*.pem
+*.key
+*.p12
+*.pfx
+kubeconfig
+kubeconfig.*
+*.kubeconfig
+
+# SSH private keys
+id_rsa
+id_ed25519
+id_ecdsa
+
+# Generated files
+__pycache__/
+*.pyc
+.DS_Store

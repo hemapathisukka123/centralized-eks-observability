@@ -1,0 +1,11 @@
+# PURPOSE: Kubernetes security manifest that defines service identities or network traffic restrictions.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: restrict-elasticsearch-ingress, namespace: observability}
+spec:
+  podSelector: {matchLabels: {elasticsearch.k8s.elastic.co/cluster-name: centralized}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: observability}}
+# Requires a CNI supporting NetworkPolicy; review ECK operator access and monitoring needs.

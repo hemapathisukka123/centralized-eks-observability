@@ -1,0 +1,18 @@
+# PURPOSE: Kubernetes manifest for the regional OpenTelemetry collector tier; comments identify whether it is a DaemonSet, cluster collector, gateway or shared configuration.
+# Single replica cluster collector starter. Configure k8s_cluster receiver and RBAC before enabling.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: otel-cluster-collector, namespace: observability}
+spec:
+  replicas: 0
+  selector: {matchLabels: {app: otel-cluster-collector}}
+  template:
+    metadata: {labels: {app: otel-cluster-collector}}
+    spec:
+      serviceAccountName: otel-collector
+      containers:
+        - name: collector
+          image: otel/opentelemetry-collector-contrib:0.115.1
+          args: ["--config=/etc/otel/config.yaml"]
+          volumeMounts: [{name: config, mountPath: /etc/otel}]
+      volumes: [{name: config, configMap: {name: otel-gateway-config}}]

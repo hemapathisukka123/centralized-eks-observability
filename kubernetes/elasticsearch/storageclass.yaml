@@ -1,0 +1,19 @@
+
+# PURPOSE: Kubernetes/ECK or storage manifest for the Elasticsearch data layer;
+# comments explain persistence and retention-related settings.
+
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+
+metadata:
+  name: gp3-observability
+
+provisioner: ebs.csi.aws.com
+
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+allowVolumeExpansion: true
+
+parameters:
+  type: gp3
+  encrypted: "true"

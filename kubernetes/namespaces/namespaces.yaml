@@ -1,0 +1,8 @@
+# PURPOSE: Create the namespaces that separate application workloads from observability workloads.
+apiVersion: v1
+kind: Namespace
+metadata: {name: observability}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: applications}

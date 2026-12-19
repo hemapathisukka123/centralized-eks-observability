@@ -1,0 +1,85 @@
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-cluster-collector-config
+  namespace: applications
+data:
+  config.yaml: |
+    receivers:
+      k8s_cluster:
+        auth_type: serviceAccount
+        collection_interval: 30s
+        allocatable_types_to_report:
+          - cpu
+          - memory
+
+      prometheus/coder:
+        config:
+          scrape_configs:
+            - job_name: kube-state-metrics-volume
+              scrape_interval: 30s
+              metrics_path: /metrics
+              static_configs:
+                - targets:
+                    - kube-state-metrics.kube-state-metrics.svc.cluster.local:8080
+
+            - job_name: coder-api
+              scrape_interval: 30s
+              scrape_timeout: 10s
+              metrics_path: /metrics
+              static_configs:
+                - targets:
+                    - coder-metrics.applications.svc.cluster.local:2112
+              metric_relabel_configs:
+                - source_labels: [__name__]
+                  regex: 'coderd_api_requests_processed_total|coderd_api_request_latencies_seconds_(bucket|sum|count)|coderd_api_concurrent_requests'
+                  action: keep
+
+      k8s_events:
+        auth_type: serviceAccount
+
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_mib: 256
+
+      resource/cluster:
+        attributes:
+          - key: k8s.cluster.name
+            value: ${env:K8S_CLUSTER_NAME}
+            action: upsert
+
+      resource/coder:
+        attributes:
+          - key: service.name
+            value: coderd
+            action: upsert
+          - key: k8s.cluster.name
+            value: ${env:K8S_CLUSTER_NAME}
+            action: upsert
+
+      batch: {}
+
+    exporters:
+      otlp:
+        endpoint: 10.40.102.98:30417
+        tls:
+          insecure: true
+
+    service:
+      pipelines:
+        metrics:
+          receivers: [k8s_cluster]
+          processors: [memory_limiter, resource/cluster, batch]
+          exporters: [otlp]
+
+        metrics/coder:
+          receivers: [prometheus/coder]
+          processors: [memory_limiter, resource/coder, batch]
+          exporters: [otlp]
+
+        logs/ebs-events:
+          receivers: [k8s_events]
+          processors: [memory_limiter, resource/cluster, batch]
+          exporters: [otlp]

@@ -1,0 +1,71 @@
+
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: otel-agent
+  namespace: applications
+spec:
+  selector:
+    matchLabels:
+      app: otel-agent
+  template:
+    metadata:
+      labels:
+        app: otel-agent
+    spec:
+      serviceAccountName: otel-agent
+
+      nodeSelector:
+        workload: application
+
+      containers:
+        - name: otel-agent
+          image: otel/opentelemetry-collector-contrib:0.115.1
+          imagePullPolicy: IfNotPresent
+
+          args:
+            - --config=/etc/otel/config.yaml
+
+          env:
+            - name: K8S_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+
+          ports:
+            - name: otlp-grpc
+              containerPort: 4317
+              protocol: TCP
+            - name: otlp-http
+              containerPort: 4318
+              protocol: TCP
+
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+
+          volumeMounts:
+            - name: config
+              mountPath: /etc/otel
+              readOnly: true
+
+            - name: hostfs
+              mountPath: /hostfs
+              readOnly: true
+              mountPropagation: HostToContainer
+
+      volumes:
+        - name: config
+          configMap:
+            name: otel-agent-config
+
+        - name: hostfs
+          hostPath:
+            path: /
+            type: Directory
+
+      terminationGracePeriodSeconds: 30

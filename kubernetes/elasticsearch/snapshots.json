@@ -1,0 +1,1 @@
+{"type":"s3","settings":{"bucket":"REPLACE_S3_BUCKET","region":"ap-south-1","base_path":"elastic-snapshots"}}

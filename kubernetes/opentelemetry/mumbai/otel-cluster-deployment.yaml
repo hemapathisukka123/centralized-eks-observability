@@ -1,0 +1,45 @@
+
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: otel-collector
+  namespace: applications
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otel-cluster-collector
+  namespace: applications
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: otel-cluster-collector
+  template:
+    metadata:
+      labels:
+        app: otel-cluster-collector
+    spec:
+      serviceAccountName: otel-collector
+      nodeSelector:
+        workload: application
+      containers:
+        - name: collector
+          image: otel/opentelemetry-collector-contrib:0.115.1
+          args:
+            - --config=/etc/otel/config.yaml
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 300m
+              memory: 512Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/otel
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: otel-cluster-collector-config
